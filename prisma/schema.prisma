@@ -1,0 +1,49 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Customer {
+  id           String      @id @default(cuid())
+  name         String
+  email        String?
+  phone        String?
+  lifetimeValue Float      @default(0.0)
+  complaints   Complaint[]
+}
+
+model Complaint {
+  id             String          @id @default(cuid())
+  customerId     String
+  customer       Customer        @relation(fields: [customerId], references: [id])
+  sourceChannel  String          // e.g., "Email", "Twitter", "Phone", "Web"
+  status         String          @default("Open") // "Open", "Investigating", "Resolved", "Closed"
+  priority       String          @default("Medium") // "Low", "Medium", "High", "Critical"
+  severity       String?         // "Low", "Medium", "High" (from Gen-AI)
+  sentiment      String?         // "Positive", "Neutral", "Negative" (from Gen-AI)
+  product        String?         // Categorized by Gen-AI
+  category       String?         // e.g., "Billing", "Technical", "Service"
+  description    String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  slaDeadline    DateTime?
+  assignedTo     String?
+  communications Communication[]
+}
+
+model Communication {
+  id             String    @id @default(cuid())
+  complaintId    String
+  complaint      Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  sender         String    // "Customer", "Agent", "System"
+  message        String
+  timestamp      DateTime  @default(now())
+  isGenAiDraft   Boolean   @default(false)
+}
